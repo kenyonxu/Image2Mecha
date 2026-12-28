@@ -2,6 +2,8 @@
 
 1 枚の原画から、関節で動くメカの 3D モデルとアニメーションを Blender で作るためのツールです。
 
+モデリングは Opus 5.6、イメージの補完は Codex、画像解析は OpenCV が担当します。
+
 **[Demo ブランチで 6 機の作例を見る](https://github.com/koiusa/Image2Mecha/blob/Demo/README.ja.md)**
 
 `main` には制作ツールと Unreal 用の共通アセットが入っています。原画、部品のコード、完成動画、Blender ファイルは [Demo の projects/](https://github.com/koiusa/Image2Mecha/tree/Demo/projects) にあります。まず仕上がりを見たい方は [biped の動画](https://github.com/koiusa/Image2Mecha/blob/Demo/projects/biped/out/biped.mp4) をダウンロードしてください。
