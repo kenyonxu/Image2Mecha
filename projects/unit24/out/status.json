@@ -1,0 +1,77 @@
+{
+ "new": {
+  "ok": true,
+  "when": "2026-12-26 05:30",
+  "text": "原画 1254x1254 → 1254px の正方形"
+ },
+ "views": {
+  "ok": false,
+  "when": "2026-12-26 05:45",
+  "text": "arm leg torso whole"
+ },
+ "fit": {
+  "ok": true,
+  "when": "2026-12-28 03:22",
+  "text": "全体 RMS 8.8px(前回の答えのまま)",
+  "key": "a36fe445536f335e"
+ },
+ "match": {
+  "ok": true,
+  "when": "2026-12-28 02:31",
+  "text": "v18: 原画との重なり IoU 0.941  輪郭のずれ 平均 5.0px (19mm)  95% 18px",
+  "key": "7504670094cd840d"
+ },
+ "check": {
+  "ok": true,
+  "when": "2026-12-28 03:15",
+  "text": "不合格 0 / 0 / 0",
+  "key": "e81ffcb206a590aa"
+ },
+ "turn": {
+  "ok": true,
+  "when": "2026-12-28 03:21",
+  "text": "72 コマ",
+  "key": "b2db4c4e4d8cc151"
+ },
+ "anim": {
+  "ok": true,
+  "when": "2026-12-28 03:18",
+  "text": "動きの検査 不合格 0 / 0 / 0",
+  "key": "4678a561d361fb19"
+ },
+ "final": {
+  "ok": true,
+  "when": "2026-12-28 03:35",
+  "text": "330 コマ 13.8 秒 unit24.mp4(Unreal Engine)  動画の検査 不合格 0",
+  "key": "da53a6eeec3ec4b3"
+ },
+ "part": {
+  "ok": true,
+  "when": "2026-12-26 10:19",
+  "text": "arm 0.59〜0.77  leg 0.58〜0.84  torso 0.75〜0.84"
+ },
+ "bones": {
+  "ok": true,
+  "when": "2026-12-28 03:16",
+  "text": "ボーン 19 本",
+  "key": "f21cd3ecab2b6746"
+ },
+ "gui": {
+  "ok": true,
+  "when": "2026-12-28 03:39",
+  "text": "IK で動かす手順とボーンを直す手順 不合格 0",
+  "key": "9065eb8fe42893e2"
+ },
+ "ue": {
+  "ok": true,
+  "when": "2026-12-28 03:35",
+  "text": "本番の動画を描けた",
+  "key": "da53a6eeec3ec4b3"
+ },
+ "blend": {
+  "ok": true,
+  "when": "2026-12-28 03:16",
+  "text": "unit24.blend",
+  "key": "88913dc9ca164540"
+ }
+}

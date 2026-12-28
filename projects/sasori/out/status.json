@@ -1,0 +1,67 @@
+{
+ "new": {
+  "ok": true,
+  "when": "2026-12-27 12:16",
+  "text": "原画 1000x800 → 1000px の正方形"
+ },
+ "fit": {
+  "ok": true,
+  "when": "2026-12-28 03:23",
+  "text": "全体 RMS 4.7px (30mm)  中央値 2.8px",
+  "key": "b1d3bf826405f0b1"
+ },
+ "match": {
+  "ok": true,
+  "when": "2026-12-28 02:31",
+  "text": "v05: 原画との重なり IoU 0.931  輪郭のずれ 平均 4.6px (29mm)  95% 13px",
+  "key": "8ae3122553d3603f"
+ },
+ "check": {
+  "ok": true,
+  "when": "2026-12-28 03:14",
+  "text": "不合格 0 / 0 / 0",
+  "key": "32d4b2fc4c561ad3"
+ },
+ "anim": {
+  "ok": true,
+  "when": "2026-12-28 03:15",
+  "text": "動きの検査 不合格 0 / 0 / 0",
+  "key": "61cbe945555526a2"
+ },
+ "bones": {
+  "ok": true,
+  "when": "2026-12-28 03:16",
+  "text": "ボーン 35 本",
+  "key": "bdba351a0c80d974"
+ },
+ "turn": {
+  "ok": true,
+  "when": "2026-12-28 03:20",
+  "text": "72 コマ",
+  "key": "d455c28182fa2b6f"
+ },
+ "ue": {
+  "ok": true,
+  "when": "2026-12-28 03:29",
+  "text": "本番の動画を描けた",
+  "key": "dbb39dd1a647b97d"
+ },
+ "final": {
+  "ok": true,
+  "when": "2026-12-28 03:29",
+  "text": "290 コマ 12.1 秒 sasori.mp4(Unreal Engine)  動画の検査 不合格 0",
+  "key": "dbb39dd1a647b97d"
+ },
+ "gui": {
+  "ok": true,
+  "when": "2026-12-28 03:38",
+  "text": "IK で動かす手順とボーンを直す手順 不合格 0",
+  "key": "dc29bae20438ec62"
+ },
+ "blend": {
+  "ok": true,
+  "when": "2026-12-28 03:16",
+  "text": "sasori.blend",
+  "key": "3f0c67267242cc27"
+ }
+}

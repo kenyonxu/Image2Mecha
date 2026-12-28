@@ -1,0 +1,77 @@
+{
+ "fit": {
+  "ok": true,
+  "when": "2026-12-28 03:22",
+  "text": "全体 RMS 2.0px(前回の答えのまま)",
+  "key": "c3bced7763c83a92"
+ },
+ "part": {
+  "ok": true,
+  "when": "2026-12-26 10:19",
+  "text": "arm 0.66〜0.69  leg 0.39〜0.83  torso 0.86〜0.92  waist 0.83〜0.83"
+ },
+ "match": {
+  "ok": true,
+  "when": "2026-12-28 02:31",
+  "text": "v21: 原画との重なり IoU 0.972  輪郭のずれ 平均 3.7px (13mm)  95% 11px",
+  "key": "bcb0408e274e24f4"
+ },
+ "check": {
+  "ok": true,
+  "when": "2026-12-28 03:14",
+  "text": "不合格 0 / 0 / 0",
+  "key": "05cd9fb41a7a6066"
+ },
+ "turn": {
+  "ok": true,
+  "when": "2026-12-28 03:19",
+  "text": "72 コマ",
+  "key": "3b6ffa03c70477ec"
+ },
+ "anim": {
+  "ok": true,
+  "when": "2026-12-28 03:14",
+  "text": "動きの検査 不合格 0 / 0 / 0",
+  "key": "0e929f06663a8f2c"
+ },
+ "views": {
+  "ok": true,
+  "when": "2026-12-26 05:07",
+  "text": "arm drum leg test torso waist whole"
+ },
+ "final": {
+  "ok": true,
+  "when": "2026-12-28 03:26",
+  "text": "330 コマ 13.8 秒 biped.mp4(Unreal Engine)  動画の検査 不合格 0",
+  "key": "29b7f8a4f0a8e578"
+ },
+ "trace": {
+  "ok": true,
+  "when": "2026-12-26 10:30",
+  "text": "arm drum leg torso torso_points waist whole"
+ },
+ "bones": {
+  "ok": true,
+  "when": "2026-12-28 03:16",
+  "text": "ボーン 44 本",
+  "key": "3d6bc1dbd3725134"
+ },
+ "gui": {
+  "ok": true,
+  "when": "2026-12-28 03:38",
+  "text": "IK で動かす手順とボーンを直す手順 不合格 0",
+  "key": "a9ef1abcd3f1c734"
+ },
+ "ue": {
+  "ok": true,
+  "when": "2026-12-28 03:26",
+  "text": "本番の動画を描けた",
+  "key": "29b7f8a4f0a8e578"
+ },
+ "blend": {
+  "ok": true,
+  "when": "2026-12-28 03:16",
+  "text": "biped.blend",
+  "key": "92673645454df3a2"
+ }
+}
