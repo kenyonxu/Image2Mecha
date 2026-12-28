@@ -11,7 +11,7 @@ STEPS = dict(fit=(("fit.py", "photos.py", "silfit.py"), ("rig.py",), ("refs/orig
     check=(("check.py", "sides.py", "loose.py"), SHAPE, ()), bones=(("bones.py",), SHAPE, ()), turn=(("render.py",), SHAPE, ()),
     anim=(("check_motion.py", "loose.py", "flex.py"), MOVE, ()), blend=((), MOVE, ()), gui=(("gui.py",), MOVE, ()),
     ue=(("ue.py",), MOVE, ("../../unreal/Content/Python/*.py", "../../unreal/Shaders/*.ush")))
-STEPS["final"] = STEPS["anim"]
+STEPS["final"] = STEPS["ue"]
 # rig.py の中で、その工程の結果を変えない名前(検査の決まりや、光など)
 _LOOK = {"BURY", "ASYM"}
 SKIP = dict(fit=_LOOK | {"LIGHT", "IK", "ZOOM", "HEFT"}, check={"LIGHT.ue"}, anim={"LIGHT.ue"}, ue=_LOOK,

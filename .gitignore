@@ -28,5 +28,4 @@ projects/*/out/v*/*
 !projects/*/out/v*/overlay.jpg
 !projects/*/out/v*/match.json
 
-# Demo から戻ったときに残る Unreal の生成物
-/unreal/
+# Unreal のプロジェクトの分は unreal/.gitignore にある

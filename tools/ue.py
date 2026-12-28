@@ -14,9 +14,6 @@ PROJ = H / "unreal" / "Image2Mecha.uproject"
 
 def engine(must=True):
     """エンジンのフォルダ。環境変数 UE → Windows の登録 → 登録されているほかの版と同じ並び、の順に探す。must=False なら、無いときに止まらず None を返す。"""
-    if not PROJ.is_file():
-        if must: sys.exit("Unreal を使うには git switch Demo で Demo ブランチに切り替えてください。")
-        return None
     try: import winreg
     except ImportError:
         return sys.exit("Unreal Engine で見られるのは Windows だけです") if must else None
