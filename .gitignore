@@ -1,0 +1,31 @@
+__pycache__/
+*.blend1
+
+# この PC だけの設定と、秘密を書くファイル
+.claude/settings.local.json
+.env
+.env.*
+
+# tools/same.py と flow.py が使う、途中の物
+/.same_*/
+/.tested
+
+# out/ は flow.py で作り直せる。見るための完成品だけを残す(.blend と画像は Git LFS に載せる。設定は .gitattributes)
+projects/*/out/*
+!projects/*/out/*.mp4
+!projects/*/out/*.blend
+!projects/*/out/views.jpg
+!projects/*/out/history.jpg
+!projects/*/out/bones.jpg
+!projects/*/out/gui.jpg
+!projects/*/out/status.json
+!projects/*/out/turn/
+projects/*/out/turn/*
+!projects/*/out/turn/turn.mp4
+!projects/*/out/v*/
+projects/*/out/v*/*
+!projects/*/out/v*/pair.jpg
+!projects/*/out/v*/overlay.jpg
+!projects/*/out/v*/match.json
+
+# Unreal のプロジェクトの分は unreal/.gitignore にある

@@ -1,0 +1,176 @@
+// Mecha.ush — 機体の材質・白ホリの床・煙の式。Blender 側(tools/finish.py の @recipe, tools/fx.py)と同じ名前・同じ式にしてあるので、片方を直したら、もう片方も直す。
+// 呼ぶのは、unreal/Content/Python/mecha.py が作る材質の Custom ノード。長さはどれも m、色は線形の値。
+#pragma once
+
+float MechaRamp(float x, float a, float b, float c, float d) { return lerp(c, d, saturate((x - a) / (b - a))); }
+
+// ---- Blender のノイズテクスチャ(fBm、粗さ .5、正規化あり)。乱数の式まで同じなので、むらや傷が Blender と同じ場所に出る
+uint MechaRot(uint x, uint k) { return (x << k) | (x >> (32u - k)); }
+float MechaGrad(int3 p, float3 f)
+{
+	uint a = 0xdeadbeefu + 25u, b = a, c = a; c += uint(p.z); b += uint(p.y); a += uint(p.x);
+	c ^= b; c -= MechaRot(b, 14u); a ^= c; a -= MechaRot(c, 11u); b ^= a; b -= MechaRot(a, 25u); c ^= b; c -= MechaRot(b, 16u); a ^= c; a -= MechaRot(c, 4u); b ^= a; b -= MechaRot(a, 14u); c ^= b; c -= MechaRot(b, 24u);
+	uint h = c & 15u; float u = h < 8u ? f.x : f.y, v = h < 4u ? f.y : ((h == 12u || h == 14u) ? f.x : f.z); return ((h & 1u) ? -u : u) + ((h & 2u) ? -v : v);
+}
+float MechaPerlin(float3 p)
+{
+	int3 i = int3(floor(p)); float3 f = p - floor(p), w = f * f * f * (f * (f * 6 - 15) + 10); int2 o = int2(0, 1); float2 q = float2(0, 1);
+	float a = lerp(MechaGrad(i, f), MechaGrad(i + o.yxx, f - q.yxx), w.x), b = lerp(MechaGrad(i + o.xyx, f - q.xyx), MechaGrad(i + o.yyx, f - q.yyx), w.x), c = lerp(MechaGrad(i + o.xxy, f - q.xxy), MechaGrad(i + o.yxy, f - q.yxy), w.x), d = lerp(MechaGrad(i + o.xyy, f - q.xyy), MechaGrad(i + o.yyy, f - q.yyy), w.x);
+	return lerp(lerp(a, b, w.y), lerp(c, d, w.y), w.z) * .9820;
+}
+// 細かさ foot(1 画素に写る長さ)より細かい波は、ちらつくだけなので足さない。照り返しの光線が当たった所の色には、細かなむらは要らないので計算しない
+float MechaNoise(float3 p, float scale, int detail, float foot)
+{
+#if RAYHITGROUPSHADER
+	return .5;
+#endif
+	float s = 0, m = 0, a = 1; p *= scale; foot *= scale;
+	for (int i = 0; i <= detail; i++) { float k = saturate(2 - foot * 2); if (k > 0) s += MechaPerlin(p) * a * k; m += a; a *= .5; p *= 2; foot *= 2; }
+	return .5 * s / m + .5;
+}
+
+// ---- 材質。P = 部品の座標, St = 工程座標, D = 角までの距離, Foot = 1 画素に写る長さ
+float3 MechaPaint(float3 P, float D, float Foot, float3 Rgb, float3 Chip, float Wear, float Rough, out float Roughness, out float Metallic)
+{
+	float n1 = MechaNoise(P, 5.5, 5, Foot), n2 = MechaNoise(P, 46, 3, Foot), n3 = MechaNoise(P, 1.7, 3, Foot);
+	float3 c = Rgb * lerp(float3(.93, .93, .92), float3(1.04, 1.03, 1.03), saturate((n3 - .3) / .4));
+	c = lerp(c, Rgb * .45, MechaRamp(MechaNoise(P, 140, 2, Foot), .70, .74, 0, .22));                      // 細かな砂の跡
+	c = lerp(c, min(1, Rgb * 1.35 + .03), MechaRamp(D, .0025, .0085, .34, 0));                            // こすれた稜線
+	float k = (D < MechaRamp(n1, .58, .82, 0, 1) * (.0015 + n2 * .0062 * Wear) && n2 > .5) ? 1 : 0;       // はげ
+	Roughness = lerp(MechaRamp(n1, .3, .7, Rough - .05, Rough + .07), .62, k); Metallic = k * .4; return lerp(c, Chip, k);
+}
+float3 MechaCoat(float3 P, float Foot, float3 Rgb, float Rough, out float Roughness)
+{
+	float n1 = MechaNoise(P, 5.5, 5, Foot), n3 = MechaNoise(P, 1.7, 3, Foot); float3 c = Rgb * lerp(float3(.93, .93, .92), float3(1.04, 1.03, 1.03), saturate((n3 - .3) / .4));
+	Roughness = MechaRamp(n1, .3, .7, Rough - .05, Rough + .07); return lerp(c, Rgb * .45, MechaRamp(MechaNoise(P, 150, 2, Foot), .71, .74, 0, .20));
+}
+float3 MechaMetal(float3 P, float2 St, float D, float Foot, float3 Rgb, float Rough, float Turn, out float Roughness)
+{
+	float n = MechaNoise(P, 4, 4, Foot), l = Turn > .5 ? MechaNoise(float3(0, St.y * 420, 0), 1, 2, Foot * 420) : MechaNoise(P, 60, 3, Foot);        // l = 旋盤の挽き目
+	float3 c = lerp(Rgb, Rgb * .62, MechaRamp(n, .3, .75, 0, .45)); c = lerp(c, Rgb * 1.5, MechaRamp(l, .35, .7, 0, .16)); c = lerp(c, min(1, Rgb * 1.9 + .02), MechaRamp(D, .001, .006, .45, 0));
+	Roughness = MechaRamp(l, .3, .7, Rough - .06, Rough + .08) + MechaRamp(n, .3, .7, -.04, .08); return c;
+}
+// 光るレンズ。縁から中心までの道のり Length に沿って、色を並べる
+float3 MechaGlow(float2 St, float Length, float3 C0, float3 C1, float3 C2, float3 C3, float Count)
+{
+	float x = St.y / Length * (Count - 1); float3 c = lerp(C0, C1, saturate(x)); if (Count > 2) c = lerp(c, C2, saturate(x - 1)); if (Count > 3) c = lerp(c, C3, saturate(x - 2)); return c;
+}
+// 高さ H(0〜1)× Depth(m)の凹凸で、面の向き N を傾ける。W = 世界の座標(cm)
+float3 MechaBump(float3 N, float3 W, float H, float Strength, float Depth)
+{
+	float3 x = ddx(W), y = ddy(W), a = cross(y, N), b = cross(N, x); float d = dot(x, a); float2 h = float2(ddx(H), ddy(H)) * Depth * 100;
+	return normalize(lerp(N, normalize(abs(d) * N - (d < 0 ? -1 : 1) * (h.x * a + h.y * b) + N * 1e-9), Strength));
+}
+// 編み目の布。六角に近い穴が Pitch 間隔。返り値 = 糸の見える割合, H = 高さ
+float MechaMesh_cloth(float2 St, float Pitch, float Foot, out float H)
+{
+	float2 p = St / Pitch, i = floor(p), f = p - i, c = 0; float m = 9, e = 9;
+	#define MECHA_CELL(o) ((o) + frac(sin(float2(dot(i + (o), float2(127.1, 311.7)), dot(i + (o), float2(269.5, 183.3)))) * 43758.5453) * .28 - f)
+	for (int a = 0; a < 9; a++) { float2 v = MECHA_CELL(float2(a % 3, a / 3) - 1); if (dot(v, v) < m) { m = dot(v, v); c = v; } }
+	for (int b = 0; b < 9; b++) { float2 v = MECHA_CELL(float2(b % 3, b / 3) - 1), d = v - c; if (dot(d, d) > 1e-4) e = min(e, dot((v + c) * .5, normalize(d))); }
+	float w = saturate(Foot / Pitch), k = saturate(2 - w * 4); H = MechaRamp(e, .02, .26, 1, 0) * k; return lerp(.55, MechaRamp(e, .16 - w * .5, .23 + w * .5, 1, 0), k);        // 遠くでは、目がつぶれた平均の色にする
+}
+// 帆布。綾織り(2/2)は斜めの畝、平織りは市松。返り値 = 高さ
+float MechaWoven(float2 St, float Pitch, float Twill, float Foot)
+{
+	float2 p = St / Pitch, h = sin(frac(p) * 3.14159); float o = frac((floor(p.x) + floor(p.y)) / (Twill > .5 ? 4 : 2)) < .5 ? h.x : h.y; return lerp(.64, o, saturate(2 - Foot / Pitch * 4));
+}
+
+#if MECHA_SCREEN
+// ---- 画面の後処理。すき間の汚れ・床・背景・煙を、光の計算が済んだ画面に重ねる
+float3 MechaView(float2 V, float z) { float2 s = V * float2(2, -2) + float2(-1, 1); return float3((s - View.ViewToClip[2].xy) * z / float2(View.ViewToClip[0][0], View.ViewToClip[1][1]), z); }
+float MechaDepth(float2 V) { return SceneTextureLookup(ViewportUVToSceneTextureUV(V, 1), 1, false).r; }
+
+// すき間の深さ: 半径 Radius(cm)の中の物が、面から見える空をどれだけふさぐか(1 = ふさがない)。画面の奥行きから、2 つの断面で地平線の高さを測る
+float MechaAO(float2 V, float3 P, float3 N, float Radius, float2 Dither)
+{
+	float2 px = Radius * float2(View.ViewToClip[0][0], View.ViewToClip[1][1]) * .5 / P.z; if (px.x * View.ViewSizeAndInvSize.x < 1.5) return 1; float3 E = -normalize(P); float sum = 0, open = 0;
+	for (int s = 0; s < 2; s++)
+	{
+		float a = PI * (s + Dither.x) / 2; float2 w = float2(cos(a), sin(a)); float3 d = float3(w, 0), o = d - dot(d, E) * E, x = normalize(cross(o, E)), n = N - x * dot(N, x); float l = max(length(n), 1e-4), c = clamp(dot(n, E) / l, -1, 1), g = (dot(o, n) < 0 ? -1 : 1) * acos(c); float2 h = cos(g + float2(-1, 1) * PI * .5);
+		for (int k = 0; k < 2; k++) for (int i = 0; i < 6; i++)
+		{
+			float t = (i + Dither.y) / 6; float2 q = V + w * float2(1, -1) * px * (k ? 1 : -1) * (t * t * .9 + t * .1); q = (floor(q * View.ViewSizeAndInvSize.xy) + .5) * View.ViewSizeAndInvSize.zw; if (any(q < 0) || any(q > 1)) break;        // 奥行きは画素の真ん中の値なので、位置も真ん中にそろえる(ずらすと、浅い角度の平らな面が、でこぼこに見える)
+			float3 v = MechaView(q, MechaDepth(q)) - P; float r = length(v); if (r < .01) continue; h[k] = max(h[k], lerp(cos(g + (k ? 1 : -1) * PI * .5), dot(v / max(r, 1e-4), E), saturate(1.4 - r / Radius * 1.4)));
+		}
+		float h0 = g + clamp(-acos(clamp(h.x, -1, 1)) - g, -PI * .5, PI * .5), h1 = g + clamp(acos(clamp(h.y, -1, 1)) - g, -PI * .5, PI * .5); sum += l * .25 * (2 * c + 2 * (h0 + h1) * sin(g) - cos(2 * h0 - g) - cos(2 * h1 - g)); open += l * (c + g * sin(g));
+	}
+	return lerp(saturate(sum / max(open, 1e-4)), 1, saturate((P.z - 2500) / 3500));        // 何もふさがないときの値で割る。遠くは 1 画素が半径より大きくなるので、効果を消していく
+}
+
+float3 MechaTurn(float3 v, float4 q) { return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+struct FMechaPuff { float3 o, d, l, at; float4 lit; float t0, t1, dens, age, sun, r, seed; int kind; };        // sun, lit = 太陽と発射の光が、ほかの粒を通り抜けて届く割合
+static const float MechaSoft = .2;        // 太陽の陰の効き。Blender は、太陽の陰を画面の端まで 8 回の粗い刻みで調べるだけなので、煙の陰は計算より薄い。太陽だけで照らした画どうしを比べると、場面によって .05〜.45 が合う(煙の明るさにして .03 以内の差)
+float MechaPhase(float c) { return .9375 / (4 * PI * pow(1.0625 - .5 * c, 1.5)); }        // 光が進む向きに少し偏って散る割合(Anisotropy .25)。c = 見る向きと、光の来る方の cos
+
+float MechaNear(float a, float b, float u) { return a < 0 ? (u < .5 ? 0 : b) : b < 0 ? (u < .5 ? a : 0) : lerp(a, b, u); }        // 前後のコマの間(u = 0〜1)の値。負は「そのコマには無い」印で、近いほうのコマに有れば、そのコマの値のまま見せる(Blender の動画と同じ)
+
+// 煙・砂ぼこり・炎。粒の表(tools/scene.py の puffs)を読み、視線が通る粒だけを集めて、手前から少しずつ濃さを足す。座標は rig.py と同じ(前 -Y, m)
+// ToSun = 太陽へ向かう向き, SunE = 太陽の光, SkyL = 煙が空から受ける光(見る向きによって少し変わる), Flash = (発射の光の色 × 煙への効き, 近すぎる所で明るくなりすぎないための値 m²), A[種類] = (色, 濃さ 1/m), B[種類] = (雑音の細かさ, 光る強さ, 粒の中で跳ね返る光)。返り値 = (足す光, 後ろが透ける割合)
+float4 MechaSmoke(float3 Eye, float3 Dir, float Far, float Frame, int Slots, float Dither, Texture2D Puffs, Texture3D Cloud, SamplerState Smp, float3 ToSun, float3 SunE, float3 SkyL, float4 Flash, float4 A[3], float4 B[3])
+{
+	uint2 wh; Puffs.GetDimensions(wh.x, wh.y); float f = clamp(Frame - 1, 0, wh.y - 1.), u = frac(f); int row = int(floor(f)), n = int(Puffs.Load(int3(0, row, 0)).x), m = 0, at = 1 + Slots / 8; FMechaPuff q[24]; float a = 1e9, b = 0, fine = 1e9;
+	int K = min(int(Puffs.Load(int3(0, row, 0)).y), 4), fx = at + Slots * 6, lit = 0, id[4] = { 0, 0, 0, 0 }; float4 F[4] = { (float4)0, (float4)0, (float4)0, (float4)0 };        // いま光っている発射の光
+	for (int c0 = 0; c0 < K; c0++) { float4 v0 = Puffs.Load(int3(fx + c0 * 2, row, 0)), v1 = Puffs.Load(int3(fx + c0 * 2 + 1, row, 0)), v = float4(lerp(v0.xyz, v1.xyz, u), MechaNear(v0.w, v1.w, u)); if (v.w > 0) { F[lit] = v; id[lit++] = c0; } }
+	for (int c = 0; c * 8 < n; c++)
+	{
+		float4 s = Puffs.Load(int3(1 + c, row, 0)); float3 v = s.xyz - Eye; float h = dot(v, Dir); if (h < -s.w || h - s.w > Far || dot(v, v) - h * h > s.w * s.w) continue;
+		for (int i = c * 8; i < min(n, c * 8 + 8) && m < 24; i++)
+		{
+			int x = at + i * 6; float4 p0 = Puffs.Load(int3(x, row, 0)), p1 = Puffs.Load(int3(x + 1, row, 0)), p = float4(lerp(p0.xyz, p1.xyz, u), MechaNear(p0.w, p1.w, u)), r = lerp(Puffs.Load(int3(x + 2, row, 0)), Puffs.Load(int3(x + 3, row, 0)), u), e = Puffs.Load(int3(x + 4, row, 0)) * float4(-1, -1, -1, 1), k = Puffs.Load(int3(x + 5, row, 0));
+			float3 o = MechaTurn(Eye - p.xyz, e) / r.xyz, d = MechaTurn(Dir, e) / r.xyz; float aa = dot(d, d), bb = dot(o, d), D = bb * bb - aa * (dot(o, o) - 1); if (D <= 0 || p.w <= 0) continue;
+			D = sqrt(D); q[m].t0 = max((-bb - D) / aa, 0); q[m].t1 = min((-bb + D) / aa, Far); if (q[m].t1 <= q[m].t0) continue;
+			q[m].o = o; q[m].d = d; q[m].l = MechaTurn(ToSun, e); q[m].dens = p.w; q[m].age = r.w; q[m].sun = pow(max(lerp(k.x, k.y, u), 1e-9), MechaSoft); q[m].at = p.xyz; q[m].lit = 0; for (int y = 0; y < lit; y++) { float4 h = Puffs.Load(int3(fx + K * 2 + i * ((K + 1) / 2) + id[y] / 2, row, 0)); q[m].lit[y] = id[y] % 2 ? lerp(h.z, h.w, u) : lerp(h.x, h.y, u); } q[m].seed = k.z; q[m].kind = int(k.w + .5); q[m].r = min(r.x, min(r.y, r.z)); a = min(a, q[m].t0); b = max(b, q[m].t1); fine = min(fine, q[m].r); m++;
+		}
+	}
+	if (m == 0) return float4(0, 0, 0, 1);
+	float dt = max(clamp(fine * .25, .03, .12), (b - a) / 64), T = 1, ph = MechaPhase(dot(Dir, ToSun)); float3 L = 0;
+	for (float t = a + dt * Dither; t < b && T > .01; t += dt)
+	{
+		float D = 0; float3 E = 0, X = Eye + Dir * t; float4 way[4] = { (float4)0, (float4)0, (float4)0, (float4)0 }; float G[4] = { 0, 0, 0, 0 };
+		for (int k = 0; k < lit; k++) { float3 v = F[k].xyz - X; float h = max(length(v), 1e-3); way[k] = float4(v / h, h); G[k] = F[k].w / (h * h + Flash.w) * MechaPhase(dot(Dir, v / h)); }        // 発射の光が、この点に届く強さ
+		for (int j = 0; j < m; j++)
+		{
+			if (t < q[j].t0 || t > q[j].t1) continue;
+			float3 p = q[j].o + q[j].d * t; float r = length(p); float4 ka = A[q[j].kind], kb = B[q[j].kind]; float3 w = (p * kb.x + frac(q[j].seed * float3(61, 137, 211)) * 8 + float3(0, 0, q[j].age * .9)) / 8;
+			float s = (Cloud.SampleLevel(Smp, w, 0).r - .5 + .238 * (Cloud.SampleLevel(Smp, w * 8 + .37, 0).r - .5)) * 3.2 / 2.482 * .5;        // 雑音 - .5。1 枚の立体の雑音(3 つの波)を、8 倍細かくもう一度重ねて、6 つの波にする
+			float z = MechaRamp(r, .15, .98, 1, 0) + s * 1.7 - .28 - q[j].age * .75, y = saturate(z / .34) * MechaRamp(r, .80, .99, 1, 0) * q[j].dens; if (y <= 0) continue;
+			D += y * ka.w; float lamp = 0; float3 c = (X - q[j].at) / q[j].r;
+			for (int k = 0; k < lit; k++) { float h = dot(c, way[k].xyz); lamp += G[k] * q[j].lit[k] * exp(-min(max(sqrt(max(h * h + 1 - dot(c, c), 0)) - h, 0) * q[j].r, way[k].w) * q[j].dens * ka.w * .35); }
+			E += y * ka.w * ka.rgb * Flash.rgb * lamp;
+			if (kb.y > 0) E += y * kb.y * lerp(lerp(float3(.10, .010, .001), float3(.30, .085, .012), saturate((z - .02) / .34)), float3(1, .60, .20), saturate((z - .34) / .51));
+			else { float h = dot(p, q[j].l), own = (sqrt(max(h * h + 1 - r * r, 0)) - h) * q[j].r * q[j].dens * ka.w * .35; E += y * ka.w * ka.rgb * (SunE * ph * q[j].sun * exp(-own * MechaSoft) + SkyL + kb.z); }
+		}
+		float e = exp(-D * dt); L += T * E * (D > 1e-3 ? (1 - e) / D : dt); T *= e;
+	}
+	return float4(L, T);
+}
+
+// 画面 1 点の仕上げ。Hit = 写っている物の位置, Eye = カメラの位置(どちらも cm)。Floor = (目地の間隔 m, 目地の濃さ, 影の無い床の明るさ, 0)
+float3 MechaScreen(FMaterialPixelParameters Parameters, float3 Eye, float3 Hit, float3 Bg, float3 Dark, float4 Floor, float Frame, float Slots, Texture2D Puffs, Texture3D Cloud, SamplerState Smp, float3 ToSun, float3 SunE, float3 SkyL, float3x3 Lean, float4 Flash, float4 A[3], float4 B[3])
+{
+	float2 V = GetViewportUV(Parameters), D = float2(InterleavedGradientNoise(Parameters.SvPosition.xy, View.StateFrameIndexMod8), InterleavedGradientNoise(Parameters.SvPosition.yx + 17, View.StateFrameIndexMod8 + 3));
+	float3 C = SceneTextureLookup(ViewportUVToSceneTextureUV(V, 14), 14, false).rgb; float z = MechaDepth(V);
+	if (z > 1e6) C = Bg;
+	else
+	{
+		float3 N = SceneTextureLookup(ViewportUVToSceneTextureUV(V, 8), 8, false).rgb, P = MechaView(V, z), Nv = mul(N, (float3x3)View.TranslatedWorldToView);
+		if (abs(Hit.z) < .4 && N.z > .98)        // 床: 光が当たれば背景と同じ色、影と接地の近くだけ暗い
+		{
+			float s = pow(MechaRamp(dot(C, float3(.2126, .7152, .0722)) / Floor.z, .02, .97, 0, 1), .85) * MechaRamp(MechaAO(V, P, Nv, 55, D), .15, .95, .35, 1); float2 g = abs(frac(Hit.xy * .01 / Floor.x) - .5), l = saturate((g - .5 + .013 / Floor.x) / (.006 / Floor.x));
+			C = lerp(Dark, lerp(Bg, Bg * .25, max(l.x, l.y) * MechaRamp(z * .01, 14, 45, 1, 0) * Floor.y), s);
+		}
+		else        // 機体: すき間の汚れ。材質の種類は、材質の AO の値(255 = なし, 253 = 塗装, 251 = 金属, 249 = はげの無い塗装)で見分ける
+		{
+			int k = int(255.5 - SceneTextureLookup(ViewportUVToSceneTextureUV(V, 12), 12, false).r * 255) / 2;
+			if (k > 0 && k < 4)
+			{
+				float ao = MechaAO(V, P, Nv, k == 1 ? 11 : k == 2 ? 12 : 9, D), d = k == 2 ? MechaRamp(ao, .25, .95, .82, 0) : MechaRamp(ao, .30, .97, .80, 0); float3 b = SceneTextureLookup(ViewportUVToSceneTextureUV(V, 5), 5, false).rgb;
+				C *= lerp(1, (k == 2 ? float3(.01033, .00857, .00857) : float3(.02519, .01938, .01764)) / max(b, .004), d);
+			}
+		}
+	}
+	float3 e = Eye * float3(.01, -.01, .01), d = normalize((Hit - Eye) * float3(1, -1, 1)); float4 s = MechaSmoke(e, d, z > 1e6 ? 1e6 : length(Hit - Eye) * .01, Frame, int(Slots), D.x, Puffs, Cloud, Smp, ToSun, SunE, SkyL + mul(d, Lean), Flash, A, B);
+	return C * s.a + s.rgb;
+}
+#endif
