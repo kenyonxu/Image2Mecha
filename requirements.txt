@@ -1,8 +1,0 @@
-# -*- coding: utf-8 -*-   (この行が無いと、日本語版 Windows の pip が、下の日本語を読めずに止まる)
-# flow.py と tools/ が使う Python の部品。Python 3.12 と 3.13、この版で確認した。
-#   python -m pip install -r requirements.txt
-# Blender の中で動くスクリプトは、Blender に入っている numpy だけを使う(Blender には何も入れなくてよい)。
-numpy==2.5.1
-scipy==1.18.0
-Pillow==12.3.0
-opencv-python-headless==5.1.0.95
