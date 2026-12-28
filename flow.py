@@ -15,7 +15,7 @@
   python flow.py turn   <名>                     8. 4 方向の画、360° 動画、段階の比較
   python flow.py anim   <名>                     9. 動きの検査と一覧の画。検査は 3 つ: 動き(IK を含む)/ 途中で離れる部品 / 動かしたときに食い込む部品(画で見るには python tools/flex.py projects/<名> --draw)。--final で、本番の mp4 と .blend を Blender で描く(Unreal が無いとき)
   python flow.py blend  <名>                     9b. .blend だけを保存し直す(動画は描かない。bones.json を直したあとなどに)
-  python flow.py ue     <名> [コマ ...]          10. Unreal Engine 5.8 で見る。形・動き・材質・カメラ・光・煙を書き出してエディタに入れ、本番と同じ光と影で再生する。エディタが開いていれば、変わった物だけを入れ替える。コマの番号を書くと、窓を出さずにそのコマだけを描く(out/ue.jpg)。shots と書くと、場面ごとの真ん中・発射・最後のコマを選んで描く
+  python flow.py ue     <名> [コマ ...]          10. Demo ブランチ専用。Unreal Engine 5.8 で見る。形・動き・材質・カメラ・光・煙を書き出してエディタに入れ、本番と同じ光と影で再生する。エディタが開いていれば、変わった物だけを入れ替える。コマの番号を書くと、窓を出さずにそのコマだけを描く(out/ue.jpg)。shots と書くと、場面ごとの真ん中・発射・最後のコマを選んで描く
                         --final = 動きの検査をして、本番の mp4 を描く   --fresh = エディタで手で直したレベルとシーケンスも作り直す(直した物は写しを残す)
   python flow.py gui    <名>                     11. 保存した .blend を画面で開き、ボーンを直す手順と IK で動かす手順を、模擬のマウスとキーで試す(20 秒ほどウィンドウが開く)
   python flow.py all    <名>                     部品や動きを直したあとの作り直し。4 と 6〜11 のうち、元のファイルが変わった工程だけを順に実行し、最後に作例の一覧も直す(--again = 全部やり直す)
@@ -401,8 +401,8 @@ STEPS = [("new", "雛形", "flow.py new"), ("views", "四面図", "flow.py views
     ("fit", "カメラと関節角", "rig.py に対応点を書いて flow.py fit"), ("part", "部品 ↔ 四面図", "parts/*.py を作り込んで flow.py part"),
     ("match", "原画との一致", "flow.py match"), ("check", "形の検査", "flow.py check"), ("bones", "骨格の図", "flow.py bones"),
     ("turn", "4 方向と 360°", "flow.py turn"), ("anim", "動きの検査", "plan.py と anim.py を書いて flow.py anim"),
-    ("ue", "Unreal で見る", "flow.py ue"), ("blend", ".blend", "flow.py blend"),
-    ("final", "本番の動画", "flow.py ue --final(Unreal が無ければ flow.py anim --final)"),
+    ("blend", ".blend", "flow.py blend"),
+    ("final", "本番の動画", "flow.py anim --final"),
     ("gui", "画面で触る検査", "flow.py gui")]
 
 
@@ -427,10 +427,8 @@ def status(p):
     return True
 
 
-def everything(p, tag="next", again=False, jobs=3, size="1920x1080", fresh=False):
+def everything(p, tag="next", again=False, jobs=3, size="1920x1080"):
     """直したあとの作り直し。元のファイルが前と同じ工程は飛ばす。不合格が出たら、時間のかかる本番の描画まで進まずに止まる。"""
-    import ue as U
-    from fit import load
     did = []
 
     def run(k, f):
@@ -441,20 +439,13 @@ def everything(p, tag="next", again=False, jobs=3, size="1920x1080", fresh=False
         did.append(k)
         return f()
 
-    def film():
-        if not U.engine(False): return anim(p, True, jobs, size)  # Unreal が無い PC では、Blender で描く
-        if "ue" not in load(p.dir).LIGHT:  # 新しい機体
-            if not (ue(p, ("shots",)) and light(p, "ue")): return False
-            p.begin()
-        return ue(p, (), True, fresh, size, True)
-
     def touch():
         print("Blender のウィンドウが 20 秒ほど開きます", flush=True)
         return gui(p)
     ok = (run("fit", lambda: fit(p)) and run("match", lambda: match(p, tag)) and all([run("check", lambda: check(p)), run("bones",
                     lambda: bones(p)), run("turn", lambda: turn(p))]) and run("anim", lambda: anim(p, False, jobs))
         and run("blend", lambda: blend(p))
-        and run("final", film) and run("gui", touch))
+        and run("final", lambda: anim(p, True, jobs, size)) and run("gui", touch))
     if ok and {"match", "turn", "final"} & {*did}: ok = gallery()
     status(p)
     return ok
@@ -511,6 +502,8 @@ if __name__ == "__main__":
     a.add_argument("--all", action="store_true", help="leak: 過去のコミットの物も調べる")
     a = a.parse_args()
     r = a.rest
+    if a.step == "ue" or (a.step == "light" and "ue" in r):
+        sys.exit("Unreal を使うには git switch Demo で Demo ブランチに切り替えてください。")
     if a.step == "new":
         new(a.name, *r) if len(r) == 1 else sys.exit("python flow.py new <名> <原画のファイル>")
         sys.exit()
@@ -533,6 +526,6 @@ if __name__ == "__main__":
         "light": lambda: light(p, *r), "lock": lambda: lock(p), "check": lambda: check(p), "bones": lambda: bones(p, *r[:1]),
         "turn": lambda: turn(p), "anim": lambda: anim(p, a.final, a.jobs, a.size), "blend": lambda: blend(p),
         "ue": lambda: ue(p, r, a.final, a.fresh, a.size), "gui": lambda: gui(p), "status": lambda: status(p),
-        "all": lambda: everything(p, *(r[:1] or ["next"]), a.again, a.jobs, a.size, a.fresh),
+        "all": lambda: everything(p, *(r[:1] or ["next"]), a.again, a.jobs, a.size),
         "pick": lambda: go([("採寸", [PY, T / "pick.py", p.dir, *r])])[0]}[a.step]()
     sys.exit(not ok)

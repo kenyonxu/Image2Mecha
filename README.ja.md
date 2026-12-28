@@ -2,7 +2,7 @@
 
 原画1枚から、部品に分かれて関節で動く Blender の 3D モデルと、アニメーションを作る仕組みです。
 形は「絵心」ではなく、写真測量・幾何・自動車の外板設計・縫製の規則で計算して決めます。
-動きを見るのと、動画を描くのは Unreal Engine 5.8 です。本番と同じ光と影のまま、リアルタイムで再生できます([Unreal で見る](#unreal-で見る))。
+main では Blender で動画を描きます。Unreal Engine 5.8 での再生・動画出力には [Demo ブランチを使います](#unreal-で見る)。
 
 ![作例。左から、原画、同じカメラで描いた作品、正面、左側面、背面](projects/gallery.jpg)
 
@@ -41,16 +41,16 @@ Claude は `.claude/skills/image-to-mecha` の手順に従い、下のコマン�
 | 5 | `python flow.py part 名前 torso` | 部品を四面図と重ねて差を測る | 10秒 |
 | 5b | `python flow.py hero 名前 torso 150,12` | 部品や全身を、好きな向きから大きく描く | 10秒 |
 | 6 | `python flow.py match 名前 next` | 原画と同じカメラで描いて重ねる。`next` は次の番号の版(`v03` のように決めてもよい) | 15秒 |
-| 6b | `python flow.py light 名前` | 光の強さを原画から解いて、`rig.py` に書き込む。`light 名前 ue` は、Unreal での環境光の倍率 | 30秒 |
+| 6b | `python flow.py light 名前` | 光の強さを原画から解いて、`rig.py` に書き込む。Demo の `light 名前 ue` は、Unreal での環境光の倍率 | 30秒 |
 | 6c | `python flow.py lock 名前` | 部品を作り終えたあと、解けた寸法を `rig.py` に書き写し、合わせ直しても動かないようにする | 1秒 |
 | 7 | `python flow.py check 名前` | 形の検査 | 25秒 |
 | 7b | `python flow.py bones 名前` | 骨格の図とボーンの一覧(「ボーンを直す」を参照) | 5秒 |
 | 8 | `python flow.py turn 名前` | 4方向の画・360°動画・段階の比較 | 1分 |
 | 9 | `python flow.py anim 名前` | 動きの検査と、コマを並べた一覧 | 1分〜1分半 |
 | 9b | `python flow.py blend 名前` | .blend だけを保存し直す(動画は描かない) | 20秒 |
-| 10 | `python flow.py ue 名前` | Unreal のエディタを開いて再生する(「Unreal で見る」を参照) | 1〜2分。2回目からは数秒〜1分 |
-| 10b | `python flow.py ue 名前 97 206` | 書いた番号のコマだけを、窓を開かずに描く(`out/ue.jpg`)。番号の代わりに `shots` と書くと、場面ごとの真ん中・発射の始まり・最後のコマを選ぶ | 1分。エディタを開いていれば 10秒 |
-| 10c | `python flow.py ue 名前 --final` | 動きの検査 → 本番の動画 → 動画の検査 | 2分半〜3分 |
+| 10 (Demo) | `python flow.py ue 名前` | Unreal のエディタを開いて再生する(「Unreal で見る」を参照) | 1〜2分。2回目からは数秒〜1分 |
+| 10b (Demo) | `python flow.py ue 名前 97 206` | 書いた番号のコマだけを、窓を開かずに描く(`out/ue.jpg`)。番号の代わりに `shots` と書くと、場面ごとの真ん中・発射の始まり・最後のコマを選ぶ | 1分。エディタを開いていれば 10秒 |
+| 10c (Demo) | `python flow.py ue 名前 --final` | 動きの検査 → 本番の動画 → 動画の検査 | 2分半〜3分 |
 | 11 | `python flow.py gui 名前` | .blend を画面で開き、下の「手足を引いて動かす」と「ボーンを直す」の手順を、模擬のマウスとキーで試す。Blender のウィンドウが開く | 20秒 |
 | | `python flow.py all 名前` | **直したあとは、これだけでよい。** 4 と 6〜11 のうち、元のファイルが変わった工程だけを順にやり直す。不合格が出たらそこで止まる。`--again` で全部やり直す | 全部で 7 分ほど |
 | | `python flow.py check all` など | その工程を全部の機体で(check・anim・match・blend・`ue all shots` など)。結果を 1 行ずつ出す。`python flow.py all` は、全部の機体で上の `all` | |
@@ -90,7 +90,7 @@ Codex には、絵を描く道具だけを直接呼ぶ口が公開されてい�
 **部品の形(`parts/*.py`)と骨格の表(`rig.py`)を書くのは Claude の仕事**で、ボタン1つで絵から完成品が出るわけではありません。
 新しい機体では、5〜7 を何度も回して原画に近づける作業がいちばん長くかかります。
 時間の目安は、1080p・約14秒の動画を RTX 3080 で描いたときの実測です。
-Unreal が無い PC では、`python flow.py anim 名前 --final` で、動画を Blender だけで描けます(5〜7分)。
+main では、`python flow.py anim 名前 --final` で、動画を Blender だけで描けます(5〜7分)。
 本番(`--final`)は1体ずつ描いてください。2体同時だと GPU のメモリ(10GB)が足りず、何倍も遅くなります。
 
 ## フォルダ
@@ -114,16 +114,26 @@ projects/<名前>/
   out/bones.jpg            骨格の図
   out/gui.jpg              .blend を画面で開いて、足を引き、ボーンを直してみた写し
   out/                     途中の画像など(作り直せるので、見るための物だけリポジトリに入れる)
-unreal/                  Unreal のプロジェクト(全部の機体で共通)
   Content/Python/mecha.py  エディタの中で動く側。書き出した物を読み込み、レベルとシーケンスを組む
   Shaders/Mecha.ush        塗装・床・煙の計算
   Content/<名前>/          レベル、シーケンス(カメラ割り)、材質
 ```
 
-`.blend`・動画・画像・Unreal のファイル(`.uasset` `.umap`)は Git LFS に入っています。クローンするときは Git LFS が必要です。
-Unreal に読み込んだ機体の形と動きは、1 体 300MB ほどあるので、リポジトリには入れていません(除外の一覧は `unreal/.gitignore`)。`python flow.py ue 名前` が作り直します(初回だけ 1〜2 分)。
+`.blend`・動画・画像は Git LFS に入っています。クローンするときは Git LFS が必要です。
+Demo で Unreal に読み込んだ機体の形と動きは、1 体 300MB ほどあるので、リポジトリには入れていません(除外の一覧は `unreal/.gitignore`)。`python flow.py ue 名前` が作り直します(初回だけ 1〜2 分)。
 
 ## Unreal で見る
+
+Unreal のプロジェクトは Demo ブランチにあります。作業中の変更をコミットするか退避してから切り替えます。
+
+```sh
+git fetch origin
+git switch Demo
+git lfs pull
+python flow.py ue biped
+```
+
+動画を描くには `python flow.py ue biped --final` を実行します。main で作った機体を使う場合は、その機体のファイルも Demo に反映してください。作業後はエディタを閉じ、変更を保存して `git switch main` で戻ります。
 
 `python flow.py ue 名前` で Unreal のエディタが開き、機体が動画と同じカメラ・光・影・煙で動き続けます。
 RTX 3080 では、画面の大きさ 1960×1102 で毎秒 107〜120 コマ出ます(はじめの 4 体の実測)。エディタを開いたまま `python tools/ue.py fps` を実行すると、手元の速さを測れます。

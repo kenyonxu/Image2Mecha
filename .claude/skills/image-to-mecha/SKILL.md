@@ -95,7 +95,7 @@ description: 一枚の絵からメカ・ロボット・乗り物などのハー�
    - 演出: 連射は `fire(smoke=.3, light=.35)` ほどに弱める。明るい背景では、光る弾は琥珀色にする(白は背景に溶けて輪に見える)。次の場面で煙が機体に重なるなら `Fx(wind=…)` で流す。
    - 本番(`--final`)の最後に、できた動画の全コマを `check_video.py` が調べる。NG のコマは、前後と並べた `out/ng.jpg` が自動で出るので、自分の目で見る(ほかのコマは `python tools/sheet.py x.jpg <mp4>#コマ,コマ`。`--box x0,y0,x1,y1` で同じ所を拡大)。
    - 接地した足は動かさない。重さは、着地の沈み・反動・腕の遅れ(`ring`, `follow`)で出す。
-8. **Unreal で見て、動画を描く。** 形・動き・塗装・カメラ・光・煙は全部 Blender 側で書き、`tools/scene.py` が書き出す。Unreal の中の物(`unreal/Content/<名前>/`)は、その写し。
+8. **動画を描く。** main では `flow.py anim <名前> --final` を使う。以下の Unreal の手順は Demo ブランチ専用。 形・動き・塗装・カメラ・光・煙は全部 Blender 側で書き、`tools/scene.py` が書き出す。Unreal の中の物(`unreal/Content/<名前>/`)は、その写し。
    - ユーザーに見せるときは `flow.py ue <名前>`(エディタの窓が開いて再生する。先に伝える)。自分で確かめるときは `flow.py ue <名前> shots`(窓は開かない。場面ごとの真ん中・発射の始まり・最後のコマを選んで描く。`out/ue.jpg` を見る)。気になるコマは番号で `flow.py ue <名前> 97 206 …`。
    - 新しい機体では、1 度通したあとに `flow.py light <名前> ue`(環境の光の倍率を解いて `rig.py` に書く。`flow.py all` は、まだ無ければ自動でする)。目で合わせない。
    - 光・カメラ・材質は、エディタの中で直さず、`rig.py`・`anim.py`・`palette.py` に書いて、もう一度 `flow.py ue`。
